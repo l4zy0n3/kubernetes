@@ -220,15 +220,16 @@ func validateSyncReplicaSet(fakePodControl *controller.FakePodControl, expectedC
 
 func TestSyncReplicaSetDoesNothing(t *testing.T) {
 	_, ctx := ktesting.NewTestContext(t)
-	client := clientset.NewForConfigOrDie(&restclient.Config{Host: "", ContentConfig: restclient.ContentConfig{GroupVersion: &schema.GroupVersion{Group: "", Version: "v1"}}})
+	
+	// 2 running pods, a controller with 2 replicas, sync is a no-op
+	labelMap := map[string]string{"foo": "bar"}
+	rsSpec := newReplicaSet(2, labelMap)
+	client := fake.NewSimpleClientset(rsSpec)
 	fakePodControl := controller.FakePodControl{}
 	stopCh := make(chan struct{})
 	defer close(stopCh)
 	manager, informers := testNewReplicaSetControllerFromClient(t, client, stopCh, BurstReplicas)
 
-	// 2 running pods, a controller with 2 replicas, sync is a no-op
-	labelMap := map[string]string{"foo": "bar"}
-	rsSpec := newReplicaSet(2, labelMap)
 	informers.Apps().V1().ReplicaSets().Informer().GetIndexer().Add(rsSpec)
 	newPodList(informers.Core().V1().Pods().Informer().GetIndexer(), 2, v1.PodRunning, labelMap, rsSpec, "pod")
 
